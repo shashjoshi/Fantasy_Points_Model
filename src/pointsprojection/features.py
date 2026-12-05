@@ -47,8 +47,7 @@ featurereg = {
         'position',
         'team',
         'opponent',
-        'played',
-        'is_relevant'
+        'played'
     ],
     #List of targets for models
     'target' : [
