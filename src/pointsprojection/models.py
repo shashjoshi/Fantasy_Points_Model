@@ -47,6 +47,13 @@ def buildridgeregression(training_rows, val_rows, feat_cols, tar_col):
 def buildneuralnet(training_rows, val_rows, feat_cols, tar_col): 
     pass
 
-def buildbaseline(training_rows, val_rows, feat_cols, tar_col):
-    pass
+def buildbaseline(training_rows, val_rows, feat_cols, tar_col, col = 'ppr_ewm'):
+    #No machine learning. Just uses a players recent average to predict
+    #No features used here
+    pred = val_rows[col].astype(float)
+    #Fill NaN by position mean for NaNs
+    no_history = training_rows[trainingrows[col].isna()]
+    pos_means = no_hist.groupby('position')[tar_col].mean()
+    preds = preds.fillna(val_rows['position'].map(pos_means))
+    return preds.to_numpy()
     
