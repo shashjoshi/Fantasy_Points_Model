@@ -1,7 +1,6 @@
 import pandas as pd
 import numpy as np
 import xgboost as xgb
-from pointsprojection import evaluate, features
 
 
 #Positions turned into 0/1 columns, fixed so every fold gets the same columns
