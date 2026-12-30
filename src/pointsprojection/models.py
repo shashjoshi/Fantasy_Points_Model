@@ -42,7 +42,7 @@ def buildxgboost(training_rows, val_rows, feat_cols, tar_col):
     #Train on fit rows, watch error on hold outs
     model.fit(
         _design(fit_rows, feat_cols), fit_rows[tar_col],
-        eval_set = [(_design(stop_rows, feat_cols), stop_rows[tar_col])]
+        eval_set = [(_design(stop_rows, feat_cols), stop_rows[tar_col])],
         verbose = False,
     )
 
@@ -70,7 +70,7 @@ def buildridgeregression(training_rows, val_rows, feat_cols, tar_col):
     hold_mse = {}
     for a in RIDGE_ALPHAS:
         preds = pipe(a).fit(x_fit, y_fit).predict(x_hold)
-        hold_mse[alpha] = np.mean((y_hold - preds)**2)
+        hold_mse[a] = np.mean((y_hold - preds)**2)
     best_alpha = min(hold_mse, key = hold_mse.get)
 
     #Refit on optimal alpha
@@ -86,7 +86,7 @@ def buildbaseline(training_rows, val_rows, feat_cols, tar_col, col = 'ppr_ewm'):
     #No features used here
     preds = val_rows[col].astype(float)
     #Fill NaN by position mean for NaNs
-    no_history = training_rows[trainingrows[col].isna()]
+    no_hist = training_rows[training_rows[col].isna()]
     pos_means = no_hist.groupby('position')[tar_col].mean()
     preds = preds.fillna(val_rows['position'].map(pos_means))
     return preds.to_numpy()

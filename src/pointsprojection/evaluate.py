@@ -105,8 +105,47 @@ def crossvalidate(model_fn, features_df, feature_cols, target, val_seasons = [20
     return results, oof_preds
         
 
-def comparemodels(results):
-    pass
+def comparemodels(results, baseline = None):
+    #results: {(model, groups): results table from crossvalidate}
+    #Find baseline key
+    if baseline is None:
+        matches = [k for k in results if k[0] == 'baseline']
+        if len(matches) != 1:
+            raise ValueError(f"found {len(matches)} baseline entries; pass baseline = (model, groups)")
+        baseline = matches[0]
+    if baseline not in results:
+        raise ValueError(f"baseline {baseline} is not in results")
+
+    #Split each table into fold and mean rows
+    folds = {k: r[r['season'] != 'mean'].set_index('season') for k, r in results.items()}
+    means = {k: r[r['season'] == 'mean'].iloc[0] for k, r in results.items()}
+
+    #Every table covers same validation seasons
+    base_seasons = list(folds[baseline].index)
+    for k, f in folds.items():
+        if list(f.index) != base_seasons:
+            raise ValueError(f"{k} has seasons {list(f.index)}, baseline has {base_seasons}")
+
+    #All metrics columns for mean row
+    metric_cols = [c for c in results[baseline].columns if c not in ('season', 'n_rows', 'n_startable')]
+    base = folds[baseline]
+    n = len(base_seasons)
+
+    rows = []
+    for k in results:
+        row = means[k][metric_cols].astype(float).to_dict()
+        for name in ('all', 'start'):
+            col = f'{name}_mae'
+            #MAE movement season to season
+            row[f'{col}_std'] = folds[k][col].std()
+            #Seasons where model was lower than baseline
+            row[f'{name}_beats_baseline'] = f"{int((folds[k][col] < base[col]).sum())}/{n}"
+            #Mean MAE minus baselines
+            row[f'{col}_delta'] = means[k][col] - means[baseline][col]
+        rows.append(row)
+    #One row per model
+    table = pd.DataFrame(rows, index = pd.MultiIndex.from_tuples(list(results), names = ['model', 'groups']))
+    return table.sort_values('start_mae')
 
 def finaltest(model_fn, features_df, feature_cols, target, test_seasons):
     pass
